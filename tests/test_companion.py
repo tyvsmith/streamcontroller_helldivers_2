@@ -28,7 +28,7 @@ class CompanionTests(unittest.TestCase):
                 self.include_disabled = include_disabled
                 return self.plugin
         manager = Manager()
-        with self.assertRaisesRegex(CompatibilityError, 'missing or disabled'):
+        with self.assertRaisesRegex(CompatibilityError, 'missing or could not load'):
             resolve_upstream(manager)
         self.assertFalse(manager.include_disabled)
         entries = read_catalog(UPSTREAM)

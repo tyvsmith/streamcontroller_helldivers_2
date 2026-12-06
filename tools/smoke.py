@@ -49,7 +49,7 @@ companion.retry()
 assert companion.message.startswith('Ready:'), companion.message
 saved = PluginBase.plugins.pop(upstream_id)
 companion.retry()
-assert 'missing or disabled' in companion.message, companion.message
+assert 'missing or could not load' in companion.message, companion.message
 PluginBase.plugins[upstream_id] = saved
 companion.retry()
 assert companion.message.startswith('Ready:'), companion.message

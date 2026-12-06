@@ -1,72 +1,50 @@
-# Try the standalone companion
+# HELLDIVERS 2 Companion experiment
 
-- branch: `codex/standalone-companion`
-- proposal: [design and source evidence](../docs/companion-proposal.md)
-- plugin directory: `companion/`; upstream files at the repository root are unchanged
-- first path: saved mission HUD → new JSON page → upstream actions
-- limit: the included HUD yields six recognized buttons and one omitted Guard Dog row
+Generate upstream stratagem buttons from a saved mission HUD capture.
 
-## Run the saved fixture from a terminal
+## Install from this branch
 
-From this worktree:
+1. Open StreamController **Settings → Store → Custom plugins** and enable custom plugins
+2. Add repository `https://github.com/tyvsmith/streamcontroller_helldivers_2` with branch `codex/standalone-companion-install`
+3. Refresh/open the Store and install **HELLDIVERS 2 Companion (experiment)**
+4. Open **Settings → Plugins → HELLDIVERS 2 Companion → Settings**
 
-```bash
-python -m venv companion/.venv
-companion/.venv/bin/python -m pip install -r companion/scanner-requirements.txt
-companion/.venv/bin/python companion/scan.py \
-  --upstream "$PWD" \
-  --capture companion/fixtures/hud.jpg \
-  --output /tmp/HD2-companion-page.json
-companion/.venv/bin/python -m unittest discover -s companion/tests -v
-```
+The Store install hook prepares the scanner environment. After plugin loading finishes, the companion attempts to install missing HELLDIVERS 2 through the Store. Existing upstream installations are preserved, including the integrated feature version.
 
-The output must not exist. Choose another filename for a second scan. Replace `--upstream` with an installed upstream plugin directory to read its current catalog and icons. The CLI checks files; the plugin UI additionally checks loaded action registrations.
+- use **Install HELLDIVERS 2** to retry a failed first installation
+- use **Retry upstream check** after installing/updating through the Store
+- use **Open project** for upstream documentation
+- if direct installation is unavailable, the native missing-plugin notification offers an Install button; settings remain usable when notifications are disabled
+- disabled, incompatible or failed-to-load upstream installations require repair/update in the Store and a restart
+- if scanner setup fails, reinstall/update the companion; dependencies are installed only by its Store hook
 
-Import the JSON with StreamController's Pages importer. Every generated action ID starts with `net_jslay_helldivers_2::`; upstream supplies its settings, labels and icons. Review recognized results before pressing game keys.
+No upstream manifest dependencies are declared: this is companion-managed installation using StreamController's existing Store API.
 
-## Try two plugins without touching the installed plugin
+## Try the saved HUD
 
-These commands create a new temporary data directory. Run from the worktree in a desktop terminal with StreamController Flatpak installed. The helper refuses an existing directory.
+1. Keep the bundled capture and scanner Python paths, or select another saved mission HUD image
+2. Click **Generate new page**
+3. Read the matched-button count, omitted-row count and export path in status
+4. Import the exported JSON through StreamController's Pages importer
 
-```bash
-HD2_DATA=/tmp/hd2-companion-try
-python companion/tools/prepare-sandbox.py --data "$HD2_DATA"
-HD2_PLUGIN="$HD2_DATA/plugins/net_ty_helldivers_2_companion"
+The included capture produces six buttons; one Guard Dog row remains unknown and is omitted. Exports are new files under the StreamController data directory's `companion-exports`. Existing pages are never overwritten.
 
-flatpak run --command=python3 --filesystem="$HD2_DATA" \
-  com.core447.StreamController -m venv "$HD2_PLUGIN/.venv"
-flatpak run --command="$HD2_PLUGIN/.venv/bin/python" --filesystem="$HD2_DATA" \
-  com.core447.StreamController -m pip install -r "$HD2_PLUGIN/scanner-requirements.txt"
-flatpak run --command="$HD2_PLUGIN/.venv/bin/python" --filesystem="$HD2_DATA" \
-  com.core447.StreamController "$HD2_PLUGIN/scan.py" \
-  --upstream "$HD2_DATA/plugins/net_jslay_helldivers_2" \
-  --capture "$HD2_PLUGIN/fixtures/hud.jpg" --output "$HD2_DATA/recognized.json"
+Upstream owns button icons, labels, key layout, modifier, delay and Hero mode. Configure those in the original HELLDIVERS 2 settings. Removing the companion leaves exported pages usable while upstream remains installed.
 
-flatpak run --command=python3 --filesystem="$HD2_DATA" --nodevice=all \
-  --env=GSK_RENDERER=cairo --env=HD2_SMOKE_SCAN=1 --env=HD2_SMOKE_WINDOW=1 \
-  com.core447.StreamController "$HD2_PLUGIN/tools/smoke.py" \
-  --data "$HD2_DATA" --devel
-```
+This prototype uses saved mission captures. Live capture, fixed automatic slots and automatic page switching are not implemented.
 
-- open the real companion settings in a small test window after the smoke checks
-- change the saved HUD path or click Generate new page; inspect the output path in status
-- find exports under `$HD2_DATA/companion-exports`
-- expect an upstream `/dev/uinput` warning: `--nodevice=all` intentionally prevents input and deck access
-- use a desktop terminal with `XDG_RUNTIME_DIR` and `WAYLAND_DISPLAY` set; this machine used `/run/user/1000` and `wayland-1`
+## Starter and updates
 
-The harness loads actual StreamController modules and GTK settings, but does not start its application, contact the Store, attach a deck, or press keys. A full application/deck test remains manual. Do not launch a second normal StreamController instance against the same physical deck.
+- main / beta.16 with bundle support: import `starter.scpage` for a scan button and upstream Hero toggle
+- tagged beta.15: import generated JSON; `.scpage` is unavailable
+- keep this custom repository pinned to `codex/standalone-companion-install`; its root is the companion, while the fork's other branches may contain the original plugin
+- update the companion through the Store; its hook refreshes scanner dependencies
+- update upstream separately; each scan reloads its catalog/icons, but new action registration can require restarting StreamController
 
-## Use the starter page
+[Design proposal](PROPOSAL.md) · [Verification and limitations](VERIFICATION.md)
 
-- main / installed beta.16 with bundle support: import `starter.scpage`
-- latest tagged beta.15: import the generated JSON page; `.scpage` is unavailable
-- the starter declares both plugin IDs; its missing-plugin prompt can only install IDs already listed in the Store
-- this local companion has no Store listing; copy it into the isolated data directory first
-- use companion settings to configure the saved capture and scanner Python; the starter scan button uses those settings
+## Development and provenance
 
-## Scanner provenance
+The full experiment source branch is `codex/standalone-companion`; the install branch contains its `companion/` directory at the repository root. Run the development tests from the full experiment worktree with `python -m unittest discover -s companion/tests -v` in an environment containing `scanner-requirements.txt`.
 
-- copied recognition modules from [PR #28](https://github.com/jslay88/streamcontroller_helldivers_2/pull/28), revision `fc36210e8780cdc24fb15a5fe1ae58dbcd6f2b87`
-- changed only the upstream-root imports/assignments in `stratagem_detection.py` and `colorless_icons.py`
-- omitted curated reference crops, live capture and input modules
-- retained the repository license; fixture provenance and expected full labels are in `fixtures/manifest.json`
+Recognition code comes from [PR #28](https://github.com/jslay88/streamcontroller_helldivers_2/pull/28), revision `fc36210e8780cdc24fb15a5fe1ae58dbcd6f2b87`. Only upstream-root imports/assignments changed in the copied recognizer. Catalogs, display-name catalogs and button icons remain in upstream. Fixture provenance and ground truth are in `fixtures/manifest.json`; the repository license is included.
