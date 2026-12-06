@@ -1,6 +1,22 @@
 # Verification, 2026-12-06
 
-## Full feature port
+Version 0.2.1 removes runtime interception; historical 0.2.0 wrapper checks below describe the previous implementation, not the current execution contract.
+
+## Version 0.2.1 direct delegation
+
+- passed 27 companion tests, including real upstream method bodies with recorded input
+- passed 291 focused feature tests covering execution, settings, slots, page lifecycle, cancellation and visibility
+- verified that companion scans reject companion slot execution while leaving ordinary upstream execution untouched
+- verified delegation uses the actual upstream plugin instance and retains its busy flag
+- verified rejected stale guards and uncaught exceptions release the companion lock
+- documented and tested that swallowed upstream errors provide no execution-success result
+- passed real isolated StreamController GTK checks: native upstream action/display methods, registration, missing-plugin recovery, starter import and shutdown
+- passed the stdlib import boundary check and independent diff review
+- did not repeat unchanged recognition benchmarks or send physical input
+
+Logs: `/tmp/hd2-direct-contracts.log`, `/tmp/hd2-direct-feature.log`, `/tmp/hd2-direct-gtk.log`.
+
+## Version 0.2.0 baseline
 
 - port source: `fc36210e8780cdc24fb15a5fe1ae58dbcd6f2b87`
 - upstream baseline: `e9eaa2e25ae8298342ca2c5adb94c87022c9244e` (2.4.0)

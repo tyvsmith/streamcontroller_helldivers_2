@@ -32,9 +32,13 @@ Inspected implementations: [manifest registration and lookup](https://github.com
 - pass upstream resource paths only into scanner child environments; keep runtime files and recognition references companion-owned
 - validate upstream action/resource contracts and report incompatibility before scanning or execution
 - preserve cached assignments when upstream temporarily disappears
-- rebind after upstream replacement and restore runtime wrappers when unloading
+- rebind after upstream replacement without changing upstream methods or state
 
-Unmodified upstream exposes no shared input lock or guarded execution result. The experiment wraps ordinary/custom upstream action entrypoints in memory so scans and actions use one nonblocking lock. Companion slots delegate to the original upstream executor with snapshotted settings and tracked key cleanup. These wrappers depend on upstream internals and require compatibility testing after upstream changes. Neither plugin's disk source is patched.
+Version 0.2.1 delegates automatic slots directly through upstream's registered action method using the real upstream plugin instance. A companion-local lock coordinates its scans and slot presses. Ordinary upstream buttons do not participate and can execute while scanning.
+
+Upstream owns its busy flag, settings reads, input errors and key cleanup. It catches input errors and exposes no success result, so the companion can report dispatch or rejection but cannot confirm execution. Separate callbacks retain upstream's existing check/set concurrency limitation. Companion stale-assignment checks and scanner cancellation/cleanup remain intact.
+
+No runtime monkey-patching remains. Upstream label changes appear on companion buttons after a page reload or rescan; there is no intercepted display callback. Capture may overlap ordinary upstream execution, including a screenshot hotkey while a stratagem modifier is held. Recognition of an already saved image can overlap ordinary execution too.
 
 Store updates replace plugin folders and can disrupt a running companion. Restart after updates. StreamController's existing custom-repository symlink update/uninstall bugs are outside this port; avoid Store replacement of source-checkout symlinks.
 
@@ -55,4 +59,4 @@ plugin.input_lock  # shared nonblocking threading.Lock
 plugin.execute_stratagem(key, sequence=None, *, guard=None) -> bool
 ```
 
-All upstream ordinary/custom actions must use that lock and executor. Evaluate `guard` after acquiring the lock, snapshot settings/Hero state, release pressed keys on failure, and return success. Catalog/action lookup can remain as today. A display-settings-changed callback would remove the remaining label-refresh wrapper. This would replace runtime interception with an explicit contract while keeping upstream as the executor and resource owner.
+All upstream ordinary/custom actions must use that lock and executor. Evaluate `guard` after acquiring the lock, snapshot settings/Hero state, release pressed keys on failure, and return success. Catalog/action lookup can remain as today. A display-settings-changed callback would allow immediate companion label refresh. This optional API would allow stronger cross-plugin exclusion and reliable execution reporting without changing the direct-delegation design.

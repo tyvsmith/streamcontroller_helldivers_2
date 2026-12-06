@@ -58,187 +58,92 @@ class RuntimeTests(unittest.TestCase):
         self.runtime = UpstreamRuntime()
         self.runtime.bind(self.upstream)
 
-    def tearDown(self):
-        self.runtime.close()
-
-    def test_delegates_upstream_sequence(self):
-        self.assertTrue(self.runtime.execute('A', ['UP']))
-        self.assertEqual(self.upstream.ui.events, [(29, 1), (103, 1), (103, 0), (29, 0)])
-        self.assertFalse(self.upstream.executing)
-
-    def test_scan_lock_blocks_both_action_kinds_and_companion(self):
-        self.runtime.input_lock.acquire()
-        try:
-            ordinary = self.standard()
-            ordinary.plugin_base = self.upstream
-            ordinary.stratagem_key, ordinary.stratagem = 'A', ['UP']
-            custom_cls = self.upstream.action_holders[f'{UPSTREAM_ID}::CustomStratagem'].action_base
-            custom = custom_cls()
-            custom.plugin_base = self.upstream
-            custom.get_sequence, custom.get_custom_name = lambda: ['UP'], lambda: 'Custom'
-            self.assertFalse(ordinary.on_key_down())
-            self.assertFalse(custom.on_key_down())
-            self.assertFalse(self.runtime.execute('A', ['UP']))
-            self.assertEqual(self.upstream.ui.events, [])
-        finally:
-            self.runtime.input_lock.release()
-
-    def test_custom_action_executes_without_nested_lock(self):
-        cls = self.upstream.action_holders[f'{UPSTREAM_ID}::CustomStratagem'].action_base
-        action = cls()
-        action.plugin_base = self.upstream
-        action.get_sequence, action.get_custom_name = lambda: ['DOWN'], lambda: 'Custom'
-        self.assertTrue(action.on_key_down())
-        self.assertEqual(self.upstream.ui.events, [(29, 1), (108, 1), (108, 0), (29, 0)])
-
-    def test_rebind_with_same_action_classes_does_not_retain_old_wrapper(self):
-        replacement = make_upstream()
-        replacement.action_holders = self.upstream.action_holders
-        self.runtime.bind(replacement)
-        self.assertTrue(self.runtime.execute('A', ['UP']))
-        self.runtime.close()
-        self.assertIs(self.standard.on_key_down, self.original)
-
-    def test_later_wrapper_can_keep_calling_restored_executor(self):
-        ours = self.standard.on_key_down
-        self.standard.on_key_down = lambda action, data=None: ours(action, data)
-        self.runtime.close()
+    def ordinary(self):
         action = self.standard()
         action.plugin_base = self.upstream
         action.stratagem_key, action.stratagem = 'A', ['UP']
-        action.on_key_down()
-        self.assertTrue(self.upstream.ui.events)
+        return action
 
-    def test_current_action_holder_action_core_contract(self):
-        replacement = make_upstream()
-        for holder in replacement.action_holders.values():
-            holder.action_core = holder.action_base
-            del holder.action_base
-        self.runtime.bind(replacement)
-        self.assertTrue(self.runtime.execute('A', ['UP']))
-
-    def test_missing_contract_keeps_existing_binding_usable(self):
-        for missing in ('get_key_delay', 'get_hold_modifier', 'hero_mode'):
-            replacement = make_upstream()
-            delattr(replacement, missing)
-            with self.subTest(missing=missing), self.assertRaises(CompatibilityError):
-                self.runtime.bind(replacement)
-            self.assertIs(self.runtime.upstream, self.upstream)
-        replacement = make_upstream()
-        del replacement.action_holders[f'{UPSTREAM_ID}::CustomStratagem']
-        with self.assertRaises(CompatibilityError):
-            self.runtime.bind(replacement)
-        self.assertTrue(self.runtime.execute('A', ['UP']))
-
-    def test_display_refresh_forwarded_and_restored_on_close(self):
-        self.runtime.close()
-        callback = Mock()
-        original = Mock(return_value='refreshed')
-        self.upstream._refresh_all_actions = original
-        self.runtime = UpstreamRuntime(on_display_changed=callback)
+    def test_bind_and_close_never_modify_upstream(self):
+        self.assertIs(self.standard.on_key_down, self.original)
+        refresh = Mock()
+        self.upstream._refresh_all_actions = refresh
         self.runtime.bind(self.upstream)
-        self.assertEqual(self.upstream._refresh_all_actions(), 'refreshed')
-        original.assert_called_once_with()
-        callback.assert_called_once_with()
         self.runtime.close()
-        self.assertIs(self.upstream._refresh_all_actions, original)
+        self.assertIs(self.standard.on_key_down, self.original)
+        self.assertIs(self.upstream._refresh_all_actions, refresh)
 
-    def test_display_refresh_rebind_detaches_old_instance(self):
-        self.runtime.close()
-        callback = Mock()
-        self.upstream._refresh_all_actions = Mock()
-        original = self.upstream._refresh_all_actions
-        self.runtime = UpstreamRuntime(on_display_changed=callback)
-        self.runtime.bind(self.upstream)
-        replacement = make_upstream()
-        replacement._refresh_all_actions = Mock()
-        self.runtime.bind(replacement)
-        self.upstream._refresh_all_actions()
-        self.assertIs(self.upstream._refresh_all_actions, original)
-        callback.assert_not_called()
-        replacement._refresh_all_actions()
-        callback.assert_called_once_with()
+    def test_scan_blocks_companion_but_not_ordinary_upstream(self):
+        with self.runtime.input_lock:
+            self.assertFalse(self.runtime.execute('A', ['UP']))
+            self.assertEqual(self.upstream.ui.events, [])
+            self.ordinary().on_key_down()
+            self.assertEqual(self.upstream.ui.events, [(29, 1), (103, 1), (103, 0), (29, 0)])
 
-    def test_display_refresh_restores_inherited_method(self):
-        self.runtime.close()
-        class Plugin:
-            def _refresh_all_actions(self):
-                return 'refreshed'
-        upstream = Plugin()
-        upstream.__dict__.update(vars(self.upstream))
-        callback = Mock()
-        self.runtime = UpstreamRuntime(on_display_changed=callback)
-        self.runtime.bind(upstream)
-        self.assertEqual(upstream._refresh_all_actions(), 'refreshed')
-        callback.assert_called_once_with()
-        self.runtime.close()
-        self.assertNotIn('_refresh_all_actions', vars(upstream))
-        self.assertEqual(upstream._refresh_all_actions(), 'refreshed')
+    def test_delegates_to_real_upstream_instance(self):
+        method = Mock()
+        self.standard.on_key_down = method
+        self.assertTrue(self.runtime.execute('A', ['UP']))
+        action = method.call_args.args[0]
+        self.assertIs(action.plugin_base, self.upstream)
+        self.assertEqual(action.stratagem_key, 'A')
+        self.assertEqual(action.stratagem, ['UP'])
 
-    def test_guard_runs_under_lock(self):
+    def test_real_upstream_execution_and_busy_rejection(self):
+        self.assertTrue(self.runtime.execute('A', ['UP']))
+        self.assertEqual(self.upstream.ui.events, [(29, 1), (103, 1), (103, 0), (29, 0)])
+        self.upstream.ui.events.clear()
+        self.upstream.executing = True
+        self.assertFalse(self.runtime.execute('A', ['UP']))
+        self.assertEqual(self.upstream.ui.events, [])
+        self.assertTrue(self.upstream.executing)
+
+    def test_guard_runs_under_companion_lock(self):
         def guard():
             self.assertTrue(self.runtime.input_lock.locked())
             return False
         self.assertFalse(self.runtime.execute('A', ['UP'], guard=guard))
         self.assertEqual(self.upstream.ui.events, [])
-
-    def test_caught_upstream_error_reports_failure_and_releases_keys(self):
-        self.upstream.ui.fail_code = 103
-        self.assertFalse(self.runtime.execute('A', ['UP']))
-        self.assertIn((103, 0), self.upstream.ui.events)
-        self.assertIn((29, 0), self.upstream.ui.events)
-        self.assertFalse(self.upstream.executing)
         self.assertFalse(self.runtime.input_lock.locked())
 
-    def test_snapshots_hero_and_direction_mapping(self):
-        def change_settings():
-            self.upstream.hero_mode = True
-            self.upstream.get_direction_key = lambda direction: 'KEY_DOWN'
-        self.upstream.ui.callback = change_settings
-        self.assertTrue(self.runtime.execute('A', ['UP']))
-        self.assertEqual(self.upstream.ui.events, [(29, 1), (103, 1), (103, 0), (29, 0)])
-
-    def test_invalid_sequence_has_no_side_effect(self):
-        self.assertFalse(self.runtime.execute('A', ['UP', 'INVALID']))
-        self.assertEqual(self.upstream.ui.events, [])
-
-    def test_bind_is_idempotent_and_close_restores(self):
-        wrapper = self.standard.on_key_down
-        self.runtime.bind(self.upstream)
-        self.assertIs(self.standard.on_key_down, wrapper)
-        self.runtime.close()
-        self.assertIs(self.standard.on_key_down, self.original)
-
-    def test_rebind_restores_old_class(self):
+    def test_rebind_uses_new_plugin_without_mutating_old(self):
         replacement = make_upstream()
         self.runtime.bind(replacement)
-        self.assertIs(self.standard.on_key_down, self.original)
         self.assertTrue(self.runtime.execute('A', ['UP']))
         self.assertEqual(self.upstream.ui.events, [])
         self.assertTrue(replacement.ui.events)
+        self.assertIs(self.standard.on_key_down, self.original)
 
-    def test_close_does_not_overwrite_later_wrapper(self):
-        newer = lambda action, data=None: None
-        self.standard.on_key_down = newer
-        self.runtime.close()
-        self.assertIs(self.standard.on_key_down, newer)
+    def test_action_core_holder_and_missing_action(self):
+        holder = self.upstream.action_holders[f'{UPSTREAM_ID}::A']
+        holder.action_core = holder.action_base
+        del holder.action_base
+        self.assertTrue(self.runtime.execute('A', ['UP']))
+        self.assertFalse(self.runtime.execute('Missing', ['UP']))
 
-    def test_close_refuses_to_remove_active_scan_exclusion(self):
-        self.runtime.input_lock.acquire()
-        try:
-            with self.assertRaises(CompatibilityError):
-                self.runtime.close()
-        finally:
-            self.runtime.input_lock.release()
+    def test_invalid_sequence_and_missing_device_rejected(self):
+        self.assertFalse(self.runtime.execute('A', ['INVALID']))
+        self.upstream.ui = None
+        self.assertFalse(self.runtime.execute('A', ['UP']))
 
-    def test_wrapper_does_not_affect_other_plugin_instances(self):
-        other = make_upstream()
-        action = self.standard()
-        action.plugin_base = other
-        action.stratagem_key, action.stratagem = 'A', ['UP']
-        action.on_key_down()
-        self.assertTrue(other.ui.events)
-        self.assertEqual(self.upstream.ui.events, [])
+    def test_incompatible_action_does_not_replace_binding(self):
+        replacement = make_upstream()
+        replacement.action_holders[f'{UPSTREAM_ID}::A'].action_base = object()
+        with self.assertRaises(CompatibilityError):
+            self.runtime.bind(replacement)
+        self.assertIs(self.runtime.upstream, self.upstream)
+
+    def test_upstream_swallowed_failure_has_no_success_signal(self):
+        self.upstream.ui.fail_code = 103
+        # True means dispatched: upstream catches the input failure itself.
+        self.assertTrue(self.runtime.execute('A', ['UP']))
+        self.assertNotIn((103, 0), self.upstream.ui.events)
+        self.assertFalse(self.runtime.input_lock.locked())
+
+    def test_uncaught_upstream_error_releases_local_lock(self):
+        self.standard.on_key_down = Mock(side_effect=RuntimeError('upstream failure'))
+        self.assertFalse(self.runtime.execute('A', ['UP']))
+        self.assertFalse(self.runtime.input_lock.locked())
 
 
 if __name__ == '__main__':

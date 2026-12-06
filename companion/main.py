@@ -29,7 +29,7 @@ class CompanionPlugin(PluginBase):
         self.install_button = None
         self.status = None
         self.message = 'Checking the required HELLDIVERS 2 plugin.'
-        self.upstream_runtime = UpstreamRuntime(on_display_changed=self.refresh_actions)
+        self.upstream_runtime = UpstreamRuntime()
         self._catalog = {}
         self.refresh_upstream()
         self._automatic_integration = create_integration(self)
