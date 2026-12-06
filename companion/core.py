@@ -43,8 +43,8 @@ def read_catalog(root):
 
 def resolve_upstream(manager):
     plugin = manager.get_plugin_by_id(UPSTREAM_ID, include_disabled=False)
-    if plugin is None:
-        raise CompatibilityError('HELLDIVERS 2 is missing or disabled. Install/update it in the Store, restart StreamController, then Retry.')
+    if plugin is None or not getattr(plugin, 'registered', True):
+        raise CompatibilityError('HELLDIVERS 2 is missing or could not load. Click Install HELLDIVERS 2. If already installed, restart StreamController, then Retry.')
     entries = read_catalog(plugin.PATH)
     missing = [key for key in entries if f'{UPSTREAM_ID}::{key}' not in plugin.action_holders]
     if missing:

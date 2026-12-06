@@ -1,4 +1,5 @@
 """StreamController UI for the saved-HUD companion experiment."""
+import asyncio
 import json
 from pathlib import Path
 import subprocess
@@ -13,7 +14,8 @@ import globals as gl
 from src.backend.PluginManager.PluginBase import PluginBase
 from src.backend.PluginManager.ActionHolder import ActionHolder
 from src.backend.PluginManager.InputBases import KeyAction
-from .core import resolve_upstream, CompatibilityError
+from .core import resolve_upstream, CompatibilityError, UPSTREAM_ID
+from .dependency import install_upstream, InstallationUnavailable
 
 
 class ScanSavedHUD(KeyAction):
@@ -30,18 +32,95 @@ class CompanionPlugin(PluginBase):
         super().__init__()
         self.has_plugin_settings = True
         self.busy = False
+        self.installing = False
+        self.dependency_checked = False
+        self.install_button = None
         self.status = None
         self.message = 'Configure a capture and scanner Python, then Retry or Generate page.'
         self.add_action_holder(ActionHolder(plugin_base=self, action_base=ScanSavedHUD,
                                            action_id_suffix='ScanSavedHUD', action_name='Scan saved HUD'))
         self.register()
+        if gl.app is None:
+            gl.app_loading_finished_tasks.append(self.ensure_dependency)
+        else:
+            GLib.idle_add(self.ensure_dependency)
 
     def set_status(self, message):
         self.message = message
         if self.status is not None:
             self.status.set_subtitle(message)
 
+    def ensure_dependency(self):
+        if self.dependency_checked:
+            return False
+        self.dependency_checked = True
+        # Run after plugin discovery, never recursively inside PluginBase construction.
+        if UPSTREAM_ID not in PluginBase.disabled_plugins and gl.plugin_manager.get_plugin_by_id(UPSTREAM_ID, include_disabled=False) is None and not (Path(gl.PLUGIN_DIR) / UPSTREAM_ID).exists():
+            self.install_dependency()
+        else:
+            self.retry()
+        return False
+
+    def notify_missing(self):
+        notify = getattr(gl.app, 'send_missing_plugin_notification', None)
+        if callable(notify):
+            try:
+                notify(UPSTREAM_ID)
+            except Exception:
+                pass  # Settings and the project link remain available without notifications.
+
+    def install_dependency(self, *_):
+        if self.installing or self.busy:
+            return False
+        existing = gl.plugin_manager.get_plugin_by_id(UPSTREAM_ID, include_disabled=False)
+        if existing is not None or UPSTREAM_ID in PluginBase.disabled_plugins:
+            self.retry()
+            return False
+        if (Path(gl.PLUGIN_DIR) / UPSTREAM_ID).exists():
+            self.set_status('HELLDIVERS 2 files exist but the plugin could not load. Restart StreamController; if it still fails, repair or update it in the Store, then Retry. Existing files were preserved.')
+            return False
+        self.installing = True
+        if self.install_button is not None:
+            self.install_button.set_sensitive(False)
+        self.set_status('Installing HELLDIVERS 2 from the Store. Scanning is unavailable until installation finishes.')
+        def worker():
+            fallback = False
+            try:
+                asyncio.run(install_upstream(gl.store_backend, gl.plugin_manager))
+                error = None
+            except InstallationUnavailable as failure:
+                error, fallback = str(failure), True
+            except Exception as failure:
+                error = str(failure)
+            GLib.idle_add(self.finish_install, error, fallback)
+        threading.Thread(target=worker, daemon=True).start()
+        return False
+
+    def finish_install(self, error, fallback=False):
+        self.installing = False
+        if self.install_button is not None:
+            self.install_button.set_sensitive(True)
+        if error is None:
+            self.retry()
+        else:
+            self.set_status(error)
+            if fallback:
+                self.notify_missing()
+            else:
+                notify = getattr(gl.app, 'send_notification', None)
+                if callable(notify):
+                    try:
+                        notify('dialog-warning-symbolic', 'HELLDIVERS 2 setup needs attention', error + ' Open Companion settings for recovery options.')
+                    except Exception:
+                        pass
+        return False
+
     def retry(self, *_):
+        if self.installing:
+            return False
+        if UPSTREAM_ID in PluginBase.disabled_plugins:
+            self.set_status('HELLDIVERS 2 is disabled or incompatible with StreamController. Update it and StreamController in the Store, restart, then Retry.')
+            return False
         try:
             plugin, entries = resolve_upstream(gl.plugin_manager)
             self.set_status(f'Ready: HELLDIVERS 2 {plugin.plugin_version}, {len(entries)} stratagems. Generate a page, then import its JSON through Pages.')
@@ -60,13 +139,19 @@ class CompanionPlugin(PluginBase):
             row.set_text(settings.get(key, defaults[key]))
             row.connect('changed', self.save_entry, key)
             group.add(row)
-        for title, callback in [('Retry upstream check', self.retry), ('Generate new page', self.start_scan)]:
+        for title, callback in [('Install HELLDIVERS 2', self.install_dependency), ('Retry upstream check', self.retry), ('Generate new page', self.start_scan)]:
             row = Adw.ActionRow(title=title)
             control = Gtk.Button(label=title, valign=Gtk.Align.CENTER)
+            if callback == self.install_dependency:
+                self.install_button = control
+                control.set_sensitive(not self.installing)
             control.connect('clicked', callback)
             row.add_suffix(control)
             group.add(row)
-        group.add(Adw.ActionRow(title='Scanner setup', subtitle='Create .venv in this companion folder and install scanner-requirements.txt before scanning. No dependencies are installed during scans.'))
+        link_row = Adw.ActionRow(title='HELLDIVERS 2 dependency')
+        link_row.add_suffix(Gtk.LinkButton(uri='https://github.com/jslay88/streamcontroller_helldivers_2', label='Open project', valign=Gtk.Align.CENTER))
+        group.add(link_row)
+        group.add(Adw.ActionRow(title='Scanner setup', subtitle='The Store prepares the scanner during install/update. If setup failed, reinstall this companion from the Store. No dependencies are installed during scans.'))
         self.retry()
         return group
 
@@ -76,7 +161,7 @@ class CompanionPlugin(PluginBase):
         self.set_settings(settings)
 
     def start_scan(self, *_):
-        if self.busy:
+        if self.busy or self.installing:
             return False
         try:
             plugin, _ = resolve_upstream(gl.plugin_manager)
@@ -101,7 +186,7 @@ class CompanionPlugin(PluginBase):
             try:
                 result = subprocess.run(command, capture_output=True, text=True, timeout=120)
                 if result.returncode:
-                    message = result.stderr[-2000:] or 'Scanner failed. Check the scanner environment and retry.'
+                    message = 'Scanner failed. If setup is incomplete, reinstall the companion from the Store. ' + (result.stderr[-1600:] or 'Check the capture and retry.')
                 else:
                     report = json.loads(result.stdout)
                     message = f"Generated {len(report['ids'])} buttons ({report['unknown_rows']} unknown rows omitted). Import JSON in Pages: {output}"

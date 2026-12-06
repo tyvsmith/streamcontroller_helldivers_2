@@ -1,6 +1,6 @@
 # Verification record
 
-Run on 2026-12-06, against the revisions pinned in the [proposal](../docs/companion-proposal.md).
+Run on 2026-12-06, against the revisions pinned in the [proposal](PROPOSAL.md).
 
 ## Saved HUD and adapter tests
 
@@ -41,7 +41,7 @@ The missing-plugin GTK check temporarily removes upstream from the real registry
 
 - did not test physical Stream Deck input, in-game execution, rendered upstream button images, live capture or fixed slots
 - did not start the full StreamController application; loaded its actual plugin and importer modules in a small harness
-- did not test the visible import consent dialog, actual Store download, or persistent import through the Pages UI
+- initial prototype did not test the visible import consent dialog, Store download, or persistent import through Pages; the dependency follow-up below adds real Store download coverage
 - did not claim a companion Store listing exists
 - initially hit a GTK crash because the execution shell lacked a display; supplying `XDG_RUNTIME_DIR=/run/user/1000` and `WAYLAND_DISPLAY=wayland-1` fixed the harness, which now checks display availability
 - used `--nodevice=all`; upstream logged unavailable `/dev/uinput`, as expected, and no key execution was attempted
@@ -51,3 +51,14 @@ The missing-plugin GTK check temporarily removes upstream from the real registry
 ## Reproduce
 
 See [run instructions](README.md). `tools/smoke.py` accepts `SC_SOURCE` to select a source checkout, `HD2_SMOKE_SCAN=1` to exercise the full scanner callback, and `HD2_SMOKE_WINDOW=1` to display the companion settings. Point `--data` at a fresh sandbox with both plugin directories and `recognized.json` from the fixture scan.
+
+## Dependency integration follow-up
+
+- added automatic first installation after plugin loading, manual Install, native notification fallback, project link and explicit repair guidance
+- validated successful backend `None` return through loaded-plugin checks, missing listing, network error, 404 and incompatible result with async Store doubles
+- exercised actual GTK callbacks with controlled Store behavior: duplicate prevention, native notification routing, disabled-plugin protection and failed-load file preservation
+- the native notification's desktop rendering remains untested; the callable and plugin ID are verified
+- passed real Store catalog lookup, upstream download and installation in `/tmp/hd2-live-install`; automatically reached Ready with upstream 2.4.0 and 111 stratagems, Store revision `b1461ec653f74910655821b37a5b583a729a0a21`
+- the Store catalog emitted unrelated missing-attribution warnings; upstream installation and loaded-contract verification succeeded
+- passed all 12 automated tests after the dependency integration
+- verified the Store install hook's environment can scan against Store-installed upstream

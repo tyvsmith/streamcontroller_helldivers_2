@@ -36,7 +36,7 @@ Research date: 2026-12-06. Source revisions were fetched from GitHub, then inspe
 
 ## Run the current design
 
-The installable plugin is `companion/`, with ID `net_ty_helldivers_2_companion`. The repository root remains the untouched upstream plugin. Copying this whole branch into a single plugin directory would install upstream, not the companion. A future Store release needs a separate repository with the companion files at its root; the manifest's GitHub URL is a local-experiment placeholder, not a working Store distribution.
+The installable plugin is `companion/`, with ID `net_ty_helldivers_2_companion`. The repository root remains the untouched upstream plugin. Copying this whole branch into a single plugin directory would install upstream, not the companion. The fork branch `codex/standalone-companion-install` places the companion at its root for Custom plugins installation. This is not an official Store listing.
 
 1. Open companion settings; check the upstream plugin using the active plugin manager
 2. Read `PATH/assets/data/stratagems.json`, `PATH/locales/en_US.json`, and `PATH/assets/icons/<key>.png` on each operation
@@ -50,11 +50,11 @@ No key execution, stratagem catalog, display-name catalog, or button icons are c
 
 ### Choose the onboarding path
 
-- **today:** install upstream normally, copy this local companion directory, create its dedicated scanner environment, restart, then open companion settings
+- **today:** install the companion from the fork's Custom plugins branch; its Store hook prepares the scanner and it attempts to install absent upstream after plugin loading
 - **main only:** import `companion/starter.scpage`; it contains a companion scan button and upstream Hero toggle, and declares both IDs
-- **before publication:** the Store cannot find this companion ID; the starter can only bootstrap both plugins after a real companion Store listing exists
+- **custom repository:** register the companion branch first so the Store can resolve its ID; the starter alone cannot discover an unregistered repository
 - **recovery:** Retry rechecks upstream without restarting the companion; an upstream update that changes action registration still requires StreamController restart
-- **scanner setup:** explicit environment creation; no dependency installs at plugin startup or during scans
+- **scanner setup:** Store install/update hook creates the scanner environment; no scanner dependencies install during plugin startup or scans
 - **generated pages:** ordinary portable action IDs, no absolute icon paths; removing the companion leaves these pages usable while upstream remains installed
 
 A bundled starter is useful on main once both plugins are listed. It is not a formal dependency system and does not replace the companion's compatibility UI.
@@ -99,7 +99,7 @@ This is the proposed surface for saved captures plus fixed slots, pending comple
 - reject empty scans and pages above 15 unique matches; omit unknown rows and report their count
 - create new exports exclusively; never replace an existing user page
 - cap capture size and scanner runtime; the worker runs off the GTK thread
-- keep this a local experiment: no uninstall hook, automatic page cleanup, localization, packaged setup UI or Store-ready distribution
+- keep this a local experiment: no uninstall hook, automatic page cleanup, localization or official Store listing
 
 ## Compare with the integrated feature
 
@@ -113,4 +113,4 @@ Relative to [PR #28](https://github.com/jslay88/streamcontroller_helldivers_2/pu
 
 ## Verify the experiment
 
-See [verification record](../companion/VERIFICATION.md) and [run instructions](../companion/README.md). No Stream Deck presses or in-game execution were tested. Hardware input was unavailable inside the smoke-test sandbox by design. The installed plugin, original checkout and feature branch were not edited; nothing was published.
+See [verification record](../companion/VERIFICATION.md) and [run instructions](../companion/README.md). No Stream Deck presses or in-game execution were tested. Hardware input was unavailable inside the smoke-test sandbox by design. The installed plugin, original checkout and feature branch were not edited; only the companion experiment branches are published to the fork.
