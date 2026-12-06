@@ -62,3 +62,11 @@ See [run instructions](README.md). `tools/smoke.py` accepts `SC_SOURCE` to selec
 - the Store catalog emitted unrelated missing-attribution warnings; upstream installation and loaded-contract verification succeeded
 - passed all 12 automated tests after the dependency integration
 - verified the Store install hook's environment can scan against Store-installed upstream
+
+## Companion feedback follow-up (0.1.2)
+
+- reproduced the enabled Install control with the previous version, then verified the corrected Installed/Installing states in actual GTK
+- passed `tools/ui-smoke.py`: supported-key metadata, action callbacks, missing-capture feedback, retained errors, real scanner execution, completion notifications and persisted export path
+- passed expanded install smoke checks for progress/completion notification calls and disabled controls, alongside existing fallback and preservation checks
+- retained all 12 passing core/dependency tests
+- used label and notification probes; physical key rendering and desktop notification presentation remain untested
