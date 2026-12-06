@@ -692,9 +692,9 @@ class AutomaticStratagem(ScanActionBase):
                     and current.assignments.get(slot) == key
                     and self.displayed == (current.revision, slot, key))
 
-        success = execute_stratagem(
+        dispatched = execute_stratagem(
             self.plugin_base, key, self.plugin_base.stratagems[key], guard=still_current)
-        if not success and still_current():
+        if not dispatched and still_current():
             self.show_error(duration=3)
 
 

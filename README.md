@@ -40,6 +40,14 @@ python tools/migrate-feature.py --data /path/to/StreamController/data --apply
 
 The first command previews changes. Migration backs up edited files, preserves action settings and ordinary upstream actions, and copies automatic settings/state without overwriting existing companion preferences. Upstream plugin files and settings stay intact.
 
+## Execution behavior
+
+- delegate slot presses to the real upstream plugin; inherit its key settings, busy flag and error handling
+- coordinate scans and slot presses within the companion; ordinary upstream buttons can run during a scan
+- retain stale-assignment checks and capture cleanup, with no upstream method interception
+- reload the companion page or rescan after changing upstream Show Labels
+- treat dispatch as a request: upstream provides no execution-success result
+
 ## Updates
 
 - update the companion from the same custom branch; update HELLDIVERS 2 separately

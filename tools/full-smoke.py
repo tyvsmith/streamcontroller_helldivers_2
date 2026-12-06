@@ -49,6 +49,13 @@ assert not integration.coordinator.enabled, 'Fresh settings must leave scanning 
 plugin.retry()
 assert plugin.upstream_ready, plugin.message
 assert plugin.upstream_path
+upstream = plugin.upstream_runtime.upstream
+for holder in upstream.action_holders.values():
+    action_class = holder.action_core
+    if hasattr(action_class, 'on_key_down') and action_class.__module__ == f'plugins.{upstream_id}.main':
+        assert action_class.on_key_down.__module__ == f'plugins.{upstream_id}.main'
+assert upstream._refresh_all_actions.__self__ is upstream
+print('PASS upstream action and display methods remain native')
 area = plugin.get_settings_area()
 assert isinstance(area, Adw.PreferencesGroup)
 assert integration.enable_row is not None and integration.settings_section is not None
