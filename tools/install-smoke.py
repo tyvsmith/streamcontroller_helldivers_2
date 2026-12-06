@@ -18,7 +18,9 @@ upstream_dir = Path(gl.PLUGIN_DIR) / plugin_id
 hidden = upstream_dir.with_name('upstream-preserved')
 upstream_dir.rename(hidden)
 notifications = []
-gl.app = SimpleNamespace(send_missing_plugin_notification=notifications.append)
+messages = []
+gl.app = SimpleNamespace(send_missing_plugin_notification=notifications.append,
+                         send_notification=lambda *args: messages.append(args))
 
 def wait():
     deadline = time.monotonic() + 10
@@ -42,11 +44,17 @@ class Store:
 
 gl.store_backend = Store()
 companion.install_dependency()
+assert companion.install_button.get_label() == 'Installing…'
+assert not companion.install_button.get_sensitive()
+assert companion.deck_labels[1] == 'Installing'
 companion.install_dependency()
 wait()
 assert gl.store_backend.calls == 1
 assert companion.message.startswith('Ready:'), companion.message
-assert companion.install_button.get_sensitive()
+assert not companion.install_button.get_sensitive()
+assert companion.install_button.get_label() == 'Installed'
+assert any(message[1] == 'Installing HELLDIVERS 2' for message in messages)
+assert any(message[1] == 'HELLDIVERS 2 installed' for message in messages)
 print('PASS GTK direct install: duplicate guarded, None return accepted only after registry validation')
 PluginBase.plugins.pop(plugin_id)
 upstream_dir.rename(hidden)

@@ -11,7 +11,8 @@ Generate upstream stratagem buttons from a saved mission HUD capture.
 
 The Store install hook prepares the scanner environment. After plugin loading finishes, the companion attempts to install missing HELLDIVERS 2 through the Store. Existing upstream installations are preserved, including the integrated feature version.
 
-- use **Install HELLDIVERS 2** to retry a failed first installation
+- use **Install HELLDIVERS 2** to retry a failed first installation; it becomes disabled **Installed** when ready
+- watch installation progress in settings and on the scan key; completion and failures also produce desktop notifications when enabled
 - use **Retry upstream check** after installing/updating through the Store
 - use **Open project** for upstream documentation
 - if direct installation is unavailable, the native missing-plugin notification offers an Install button; settings remain usable when notifications are disabled
@@ -24,8 +25,9 @@ No upstream manifest dependencies are declared: this is companion-managed instal
 
 1. Keep the bundled capture and scanner Python paths, or select another saved mission HUD image
 2. Click **Generate new page**
-3. Read the matched-button count, omitted-row count and export path in status
-4. Import the exported JSON through StreamController's Pages importer
+3. Watch the key change from **Scanning** to **Page saved** or **Scan failed**; settings show full details
+4. Copy the path from **Latest generated page**, which remains available after reopening settings
+5. Import the exported JSON through StreamController's Pages importer
 
 The included capture produces six buttons; one Guard Dog row remains unknown and is omitted. Exports are new files under the StreamController data directory's `companion-exports`. Existing pages are never overwritten.
 
