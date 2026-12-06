@@ -1,0 +1,41 @@
+{
+  "path": "hud.jpg",
+  "sha256": "c76b67304b6811c3a996da64a6a0eb59cf0a429071d4f4bfaa391eeea65cc3ba",
+  "dimensions": [
+    5120,
+    2160
+  ],
+  "split": "calibration",
+  "provenance": {
+    "capture_id": "20260911164130_1",
+    "source": "user-provided Steam screenshot",
+    "captured_at": "unknown",
+    "backend": "steam-screenshot",
+    "platform": "linux",
+    "desktop": "unknown",
+    "resolution": [
+      5120,
+      2160
+    ],
+    "hdr": "unknown",
+    "language": "English",
+    "game_build": "unknown",
+    "player_count": 1,
+    "hud_scale": "unknown",
+    "safe_area": "unknown",
+    "rights": "user-authorized local fixture",
+    "privacy_reviewed": true
+  },
+  "expected": {
+    "mode": "mission",
+    "ids": [
+      "Reinforce",
+      "SOSBeacon",
+      "Resupply",
+      "EagleNapalmAirstrike",
+      "Autocannon",
+      "GuardDog",
+      "EMSMortarSentry"
+    ]
+  }
+}
