@@ -2,9 +2,11 @@
 
 Run after tools/smoke.py setup, with the same --data and --devel arguments.
 """
+import os
 import runpy
 from pathlib import Path
-runpy.run_path(str(Path(__file__).with_name('smoke.py')))
+os.environ['HD2_SMOKE_KEEP_LOADED'] = '1'
+runpy.run_path(str(Path(__file__).with_name('full-smoke.py')))
 import globals as gl
 import time
 from types import SimpleNamespace
@@ -46,7 +48,6 @@ gl.store_backend = Store()
 companion.install_dependency()
 assert companion.install_button.get_label() == 'Installing…'
 assert not companion.install_button.get_sensitive()
-assert companion.deck_labels[1] == 'Installing'
 companion.install_dependency()
 wait()
 assert gl.store_backend.calls == 1

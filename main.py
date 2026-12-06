@@ -1,46 +1,21 @@
-"""StreamController UI for the saved-HUD companion experiment."""
+"""Automatic stratagem companion using the installed HELLDIVERS 2 plugin."""
 import asyncio
-import json
 from pathlib import Path
-import subprocess
 import threading
-from weakref import WeakSet
-from datetime import datetime
 
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Gtk, Adw, GLib, Gdk
+from gi.repository import Gtk, Adw, GLib
 import globals as gl
 from src.backend.PluginManager.PluginBase import PluginBase
 from src.backend.PluginManager.ActionHolder import ActionHolder
 from src.backend.PluginManager.ActionInputSupport import ActionInputSupport
 from src.backend.DeckManagement.InputIdentifier import Input
-from src.backend.PluginManager.InputBases import KeyAction
 from .core import resolve_upstream, CompatibilityError, UPSTREAM_ID
 from .dependency import install_upstream, InstallationUnavailable
-
-
-class ScanSavedHUD(KeyAction):
-    def on_ready(self):
-        self.plugin_base.scan_buttons.add(self)
-        self.show_status()
-
-    def show_status(self):
-        top, center, bottom = self.plugin_base.deck_labels
-        self.set_top_label(top, font_size=12)
-        self.set_center_label(center, font_size=12)
-        self.set_bottom_label(bottom, font_size=12)
-
-    def on_remove(self):
-        self.plugin_base.scan_buttons.discard(self)
-
-    def on_removed_from_cache(self):
-        self.plugin_base.scan_buttons.discard(self)
-        super().on_removed_from_cache()
-
-    def on_key_down(self, data=None):
-        GLib.idle_add(self.plugin_base.start_scan)
+from .upstream_runtime import UpstreamRuntime
+from .automatic_stratagems.integration import create_integration
 
 
 class CompanionPlugin(PluginBase):
@@ -51,32 +26,63 @@ class CompanionPlugin(PluginBase):
         self.installing = False
         self.dependency_checked = False
         self.upstream_ready = False
-        self.scan_buttons = WeakSet()
-        self.deck_labels = ('HD2', 'Scan HUD', 'Checking')
-        self.generate_button = None
-        self.export_row = None
-        self.copy_button = None
         self.install_button = None
         self.status = None
-        self.message = 'Configure a capture and scanner Python, then Retry or Generate page.'
-        self.add_action_holder(ActionHolder(plugin_base=self, action_base=ScanSavedHUD,
-                                           action_id_suffix='ScanSavedHUD', action_name='Scan saved HUD',
-                                           action_support={Input.Key: ActionInputSupport.SUPPORTED}))
+        self.message = 'Checking the required HELLDIVERS 2 plugin.'
+        self.upstream_runtime = UpstreamRuntime(on_display_changed=self.refresh_actions)
+        self._catalog = {}
+        self.refresh_upstream()
+        self._automatic_integration = create_integration(self)
+        self._automatic_integration.install()
+        # Existing prototype buttons become live page buttons on upgrade.
+        page_holder = self.action_holders.get(self.get_plugin_id() + '::AutoStratagems')
+        if page_holder is not None:
+            self.add_action_holder(ActionHolder(
+                plugin_base=self, action_base=page_holder.action_core,
+                action_id_suffix='ScanSavedHUD', action_name='Automatic Stratagem Page (legacy)',
+                action_support={Input.Key: ActionInputSupport.SUPPORTED}))
         self.register()
+        self._automatic_integration.schedule_visibility()
         if gl.app is None:
             gl.app_loading_finished_tasks.append(self.ensure_dependency)
         else:
             GLib.idle_add(self.ensure_dependency)
 
+    def refresh_actions(self):
+        coordinator = getattr(self, 'scan_coordinator', None)
+        if coordinator is not None:
+            for action in coordinator._attached_actions():
+                action.displayed = None
+                if action.get_is_present():
+                    action.show()
+
+    @property
+    def input_lock(self):
+        return self.upstream_runtime.input_lock
+
+    @property
+    def upstream_path(self):
+        upstream = self.upstream_runtime.upstream
+        return upstream.PATH if upstream is not None else ''
+
+    @property
+    def stratagems(self):
+        return self._catalog
+
+    @property
+    def lm(self):
+        upstream = self.upstream_runtime.upstream
+        return upstream.lm if upstream is not None else self.locale_manager
+
+    def get_show_labels(self):
+        upstream = self.upstream_runtime.upstream
+        return upstream.get_show_labels() if upstream is not None else True
+
     def set_status(self, message, labels=None):
         self.message = message
-        if labels is not None:
-            self.deck_labels = labels
         if self.status is not None:
             self.status.set_subtitle(message)
         self.refresh_controls()
-        for action in list(self.scan_buttons):
-            action.show_status()
 
     def refresh_controls(self):
         present = (UPSTREAM_ID in PluginBase.disabled_plugins or
@@ -86,14 +92,7 @@ class CompanionPlugin(PluginBase):
             label = ('Installing…' if self.installing else 'Installed' if self.upstream_ready
                      else 'Repair in Store' if present else 'Install HELLDIVERS 2')
             self.install_button.set_label(label)
-            self.install_button.set_sensitive(not (self.installing or self.busy or present or self.upstream_ready))
-        if self.generate_button is not None:
-            self.generate_button.set_label('Scanning…' if self.busy else 'Generate new page')
-            self.generate_button.set_sensitive(self.upstream_ready and not self.busy and not self.installing)
-        if self.export_row is not None:
-            path = self.get_settings().get('last_export', '')
-            self.export_row.set_subtitle(path or 'No page generated yet')
-            self.copy_button.set_sensitive(bool(path))
+            self.install_button.set_sensitive(not (self.installing or present or self.upstream_ready))
 
     def notify(self, title, message):
         notify = getattr(gl.app, 'send_notification', None)
@@ -101,12 +100,7 @@ class CompanionPlugin(PluginBase):
             try:
                 notify('dialog-information-symbolic', title, message)
             except Exception:
-                pass  # The deck and settings remain usable with notifications disabled.
-
-    def copy_export(self, *_):
-        path = self.get_settings().get('last_export', '')
-        if path:
-            Gdk.Display.get_default().get_clipboard().set(path)
+                pass
 
     def ensure_dependency(self):
         if self.dependency_checked:
@@ -178,119 +172,62 @@ class CompanionPlugin(PluginBase):
                         pass
         return False
 
-    def retry(self, *_, preserve_status=False):
-        if self.installing or self.busy:
-            return False
-        if UPSTREAM_ID in PluginBase.disabled_plugins:
-            self.upstream_ready = False
-            self.set_status('HELLDIVERS 2 is disabled or incompatible with StreamController. Update it and StreamController in the Store, restart, then Retry.', ('HD2', 'Repair', 'See setup'))
-            return False
+    def refresh_upstream(self):
+        was_ready = self.upstream_ready
         try:
+            if UPSTREAM_ID in PluginBase.disabled_plugins:
+                raise CompatibilityError('HELLDIVERS 2 is disabled or incompatible. Update it and StreamController in the Store, restart, then Retry.')
             plugin, entries = resolve_upstream(gl.plugin_manager)
+            self.upstream_runtime.bind(plugin)
+            self._catalog = {key: entry['sequence'] for key, entry in entries.items()}
             self.upstream_ready = True
-            if not preserve_status:
-                self.set_status(f'Ready: HELLDIVERS 2 {plugin.plugin_version}, {len(entries)} stratagems. Generate a page, then import its JSON through Pages.', ('HD2', 'Scan HUD', 'Ready'))
-            else:
-                self.refresh_controls()
-        except CompatibilityError as error:
+            coordinator = getattr(self, 'scan_coordinator', None)
+            if not was_ready and coordinator is not None:
+                coordinator.registry.sessions.clear()
+                self.refresh_actions()
+            hint = ('Automatic stratagems enabled.' if self.get_settings().get('automatic_stratagems_enabled') is True
+                    else 'Enable automatic stratagems below.')
+            self.set_status(f'Ready: HELLDIVERS 2 {plugin.plugin_version}, {len(entries)} stratagems. Key settings and Hero mode come from HELLDIVERS 2. {hint}')
+            return True
+        except (CompatibilityError, RuntimeError, AttributeError) as error:
             self.upstream_ready = False
-            self.set_status(str(error), ('HD2', 'Setup', 'See setup'))
+            coordinator = getattr(self, 'scan_coordinator', None)
+            if was_ready and coordinator is not None:
+                coordinator.cancel_all()
+            self.set_status(str(error))
+            if was_ready:
+                self.refresh_actions()
+            return False
+
+    def retry(self, *_):
+        if not self.installing:
+            self.refresh_upstream()
+        return False
 
     def get_settings_area(self):
-        group = Adw.PreferencesGroup(title='Saved HUD companion (experiment)')
-        self.status = Adw.ActionRow(title='Status', subtitle=self.message)
+        group = Adw.PreferencesGroup(title='HELLDIVERS 2 Companion')
+        self.status = Adw.ActionRow(title='Required plugin', subtitle=self.message)
         group.add(self.status)
-        settings = self.get_settings()
-        defaults = {'capture': str(Path(self.PATH) / 'fixtures/hud.jpg'),
-                    'python': str(Path(self.PATH) / '.venv/bin/python')}
-        for key, title in [('capture', 'Saved mission HUD capture'), ('python', 'Scanner Python executable')]:
-            row = Adw.EntryRow(title=title)
-            row.set_text(settings.get(key, defaults[key]))
-            row.connect('changed', self.save_entry, key)
-            group.add(row)
-        for title, callback in [('Install HELLDIVERS 2', self.install_dependency), ('Retry upstream check', self.retry), ('Generate new page', self.start_scan)]:
+        for title, callback in [('Install HELLDIVERS 2', self.install_dependency),
+                                ('Retry upstream check', self.retry)]:
             row = Adw.ActionRow(title=title)
             control = Gtk.Button(label=title, valign=Gtk.Align.CENTER)
             if callback == self.install_dependency:
                 self.install_button = control
-                control.set_sensitive(not self.installing)
-            if callback == self.start_scan:
-                self.generate_button = control
             control.connect('clicked', callback)
             row.add_suffix(control)
             group.add(row)
-        self.export_row = Adw.ActionRow(title='Latest generated page')
-        self.copy_button = Gtk.Button(label='Copy path', valign=Gtk.Align.CENTER)
-        self.copy_button.connect('clicked', self.copy_export)
-        self.export_row.add_suffix(self.copy_button)
-        group.add(self.export_row)
-        link_row = Adw.ActionRow(title='HELLDIVERS 2 dependency')
-        link_row.add_suffix(Gtk.LinkButton(uri='https://github.com/jslay88/streamcontroller_helldivers_2', label='Open project', valign=Gtk.Align.CENTER))
+        link_row = Adw.ActionRow(title='HELLDIVERS 2 dependency',
+            subtitle='Keep both plugins installed. Configure direction keys, modifier, delay and Hero mode in HELLDIVERS 2.')
+        link_row.add_suffix(Gtk.LinkButton(uri='https://github.com/jslay88/streamcontroller_helldivers_2',
+                                          label='Open project', valign=Gtk.Align.CENTER))
         group.add(link_row)
-        group.add(Adw.ActionRow(title='Scanner setup', subtitle='The Store prepares the scanner during install/update. If setup failed, reinstall this companion from the Store. No dependencies are installed during scans.'))
-        self.retry(preserve_status=True)
-        self.refresh_controls()
+        for row in self._automatic_integration.settings_rows():
+            group.add(row)
+        self.retry()
         return group
 
-    def save_entry(self, row, key):
-        settings = self.get_settings()
-        settings[key] = row.get_text()
-        self.set_settings(settings)
-
-    def start_scan(self, *_):
-        if self.busy or self.installing:
-            return False
-        try:
-            if UPSTREAM_ID in PluginBase.disabled_plugins:
-                raise CompatibilityError('HELLDIVERS 2 is disabled. Update it in the Store and restart StreamController.')
-            plugin, _ = resolve_upstream(gl.plugin_manager)
-            self.upstream_ready = True
-            settings = self.get_settings()
-            python = Path(settings.get('python', str(Path(self.PATH) / '.venv/bin/python')))
-            capture = Path(settings.get('capture', str(Path(self.PATH) / 'fixtures/hud.jpg')))
-            if not python.is_file():
-                raise CompatibilityError('Scanner Python missing. Create the companion .venv using scanner-requirements.txt, or set an existing scanner Python executable above, then retry.')
-            if not capture.is_file():
-                raise CompatibilityError('Capture missing. Set a readable saved mission HUD capture above, then retry.')
-            output_dir = Path(gl.DATA_PATH) / 'companion-exports'
-            output_dir.mkdir(parents=True, exist_ok=True)
-            output = output_dir / f'HD2 Scan {datetime.now():%Y%m%d-%H%M%S-%f}.json'
-            command = [str(python), str(Path(self.PATH) / 'scan.py'), '--upstream', plugin.PATH,
-                       '--capture', str(capture), '--output', str(output)]
-        except (CompatibilityError, OSError) as error:
-            self.retry(preserve_status=True)
-            self.set_status(str(error), ('HD2', 'Scan error', 'See setup'))
-            self.notify('HUD scan could not start', str(error))
-            return False
-        self.busy = True
-        self.set_status('Scanning saved HUD. The exported page path will appear here when finished.', ('HD2', 'Scanning', 'Please wait'))
-        def worker():
-            report = None
-            try:
-                result = subprocess.run(command, capture_output=True, text=True, timeout=120)
-                if result.returncode:
-                    message = 'Scanner failed. If setup is incomplete, reinstall the companion from the Store. ' + (result.stderr[-1600:] or 'Check the capture and retry.')
-                else:
-                    report = json.loads(result.stdout)
-                    if not isinstance(report, dict) or not isinstance(report.get('ids'), list) or not isinstance(report.get('unknown_rows'), int) or not output.is_file():
-                        raise ValueError('Scanner returned an invalid result or no page file')
-                    message = f"Generated {len(report['ids'])} buttons ({report['unknown_rows']} unknown rows omitted). Import JSON in Pages: {output}"
-            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
-                report = None
-                message = f'Scanner failed: {error}. Check setup and retry.'
-            GLib.idle_add(self.finish_scan, message, output if report is not None else None, len(report['ids']) if report is not None else 0)
-        threading.Thread(target=worker, daemon=True).start()
-        return False
-
-    def finish_scan(self, message, output=None, count=0):
-        self.busy = False
-        if output is not None:
-            settings = self.get_settings()
-            settings['last_export'] = str(output)
-            self.set_settings(settings)
-            self.set_status(message, ('HD2', f'{count} buttons', 'Page saved'))
-            self.notify('HUD page generated', message)
-        else:
-            self.set_status(message, ('HD2', 'Scan failed', 'See setup'))
-            self.notify('HUD scan failed', message)
-        return False
+    def on_uninstall(self):
+        self._automatic_integration.shutdown(uninstall=True)
+        self.upstream_runtime.close()
+        super().on_uninstall()

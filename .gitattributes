@@ -1,0 +1,3 @@
+# Exclude replay fixtures from Store download archives.
+/automatic_stratagems/tests export-ignore
+/tests export-ignore

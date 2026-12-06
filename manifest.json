@@ -1,10 +1,10 @@
 {
   "id": "net_ty_helldivers_2_companion",
   "name": "HELLDIVERS 2 Companion (experiment)",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "github": "https://github.com/tyvsmith/streamcontroller_helldivers_2",
   "minimum-app-version": "1.5.0-beta",
   "app-version": "1.5.0-beta",
-  "description": "Generate upstream stratagem pages from saved HUD captures",
+  "description": "Live automatic stratagem scans, fixed slots and cached pages using HELLDIVERS 2",
   "thumbnail": "store/thumbnail.png"
 }
