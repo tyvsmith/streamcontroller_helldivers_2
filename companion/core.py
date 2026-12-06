@@ -77,7 +77,7 @@ def write_page(path, page):
 
 
 def write_starter(path):
-    page = {'keys': {'0x0': button(f'{PLUGIN_ID}::ScanSavedHUD'),
+    page = {'keys': {'0x0': button(f'{PLUGIN_ID}::AutoStratagems'),
                      '1x0': button(f'{UPSTREAM_ID}::StratagemHeroToggle')}}
     manifest = {'format': 'streamcontroller-page', 'version': 1,
                 'pages': ['HD2 Companion Starter'], 'assets': {},

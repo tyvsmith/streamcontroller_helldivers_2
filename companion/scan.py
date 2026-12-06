@@ -22,16 +22,16 @@ def main():
         os.environ['HD2_UPSTREAM'] = str(args.upstream.resolve())
         from PIL import Image
         if __package__:
-            from .scanner.stratagem_detection import detect_mission_icons
+            from .automatic_stratagems.scanner.stratagem_detection import detect_mission_icons, catalog
         else:
-            from scanner.stratagem_detection import detect_mission_icons
+            from automatic_stratagems.scanner.stratagem_detection import detect_mission_icons, catalog
         if args.capture.stat().st_size > 64 * 1024 * 1024:
             raise ValueError('Capture exceeds 64 MiB')
         with Image.open(args.capture) as source:
             if source.width * source.height > 32_000_000:
                 raise ValueError('Capture exceeds 32 megapixels')
             image = source.convert('RGB')
-        rows = detect_mission_icons(image, entries)
+        rows = detect_mission_icons(image, catalog())
         ids = [row['id'] for row in rows if row.get('id') is not None]
         page = make_page(ids, entries)
         write_page(args.output, page)
