@@ -76,6 +76,10 @@ def find_all_svgs(svg_dir: Path) -> dict[str, list[tuple[Path, str]]]:
         print(f"SVG directory not found: {svg_dir}")
         return result
     
+    # Let downloaded artwork supersede local icons as the collection catches up.
+    local = Path(__file__).with_name("icons")
+    result["Local"] = [(path, path.stem) for path in local.glob("*.svg")]
+
     for category_dir in svg_dir.iterdir():
         if category_dir.is_dir() and not category_dir.name.startswith('.'):
             category_name = category_dir.name

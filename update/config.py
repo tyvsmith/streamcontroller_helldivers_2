@@ -513,6 +513,37 @@ STRATAGEM_MAPPINGS = {
     },
     "Speargun": {"wiki": "S-11 Speargun", "svg": "Speargun", "name": "Speargun"},
     # =========================================================================
+    # BUZZARD
+    # =========================================================================
+    "BuzzardMiniNukeStrike": {
+        "wiki": "Buzzard Mini-Nuke Strike",
+        "svg": "Buzzard Mini-Nuke Strike",
+        "name": "Buzzard Mini-Nuke Strike",
+    },
+    "BuzzardNapalmBarrage": {
+        "wiki": "Buzzard Napalm Barrage",
+        "svg": "Buzzard Napalm Barrage",
+        "name": "Buzzard Napalm Barrage",
+    },
+    "BuzzardRearm": {
+        "wiki": "Buzzard Rearm",
+        "svg": "Buzzard Rearm",
+        "name": "Buzzard Rearm",
+    },
+    # =========================================================================
+    # DESERT LEGIONNAIRES
+    # =========================================================================
+    "StoneBurner": {
+        "wiki": "BOM-30 Stone Burner",
+        "svg": "Stone Burner",
+        "name": "Stone Burner",
+    },
+    "ShieldPiercer": {
+        "wiki": "DI-2 Shield Piercer",
+        "svg": "Shield Piercer",
+        "name": "Shield Piercer",
+    },
+    # =========================================================================
     # PYTHON COMMANDOS
     # =========================================================================
     "Maxigun": {"wiki": "M-1000 Maxigun", "svg": "Maxigun", "name": "Maxigun"},
