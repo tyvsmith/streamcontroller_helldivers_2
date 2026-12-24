@@ -49,16 +49,36 @@ STRATAGEM_MAPPINGS = {
     # =========================================================================
     # GENERAL STRATAGEMS
     # =========================================================================
-    "Reinforce": {"wiki": "Reinforce", "svg": "Reinforce", "name": "Reinforce"},
+    "Reinforce": {
+        "wiki": "Reinforce", 
+        "svg": "Reinforce", 
+        "name": "Reinforce"
+    },
     "ReinforcementPods": {
         "wiki": "Reinforcement Pods",
         "svg": "Upload Data",
         "name": "Reinforcement Pods",
     },
-    "Resupply": {"wiki": "Resupply", "svg": "Resupply", "name": "Resupply"},
-    "SOSBeacon": {"wiki": "SoS Beacon", "svg": "SOS Beacon", "name": "SOS Beacon"},
-    "UploadData": {"wiki": "Upload Data", "svg": "Upload Data", "name": "Upload Data"},
-    "Hellbomb": {"wiki": "NUX-223 Hellbomb", "svg": "Hellbomb", "name": "Hellbomb"},
+    "Resupply": {
+        "wiki": "Resupply", 
+        "svg": "Resupply", 
+        "name": "Resupply"
+    },
+    "SOSBeacon": {
+        "wiki": "SoS Beacon", 
+        "svg": "SOS Beacon", 
+        "name": "SOS Beacon"
+    },
+    "UploadData": {
+        "wiki": "Upload Data", 
+        "svg": "Upload Data", 
+        "name": "Upload Data"
+    },
+    "Hellbomb": {
+        "wiki": "NUX-223 Hellbomb", 
+        "svg": "Hellbomb", 
+        "name": "Hellbomb"
+    },
     "SEAFArtillery": {
         "wiki": "SEAF Artillery",
         "svg": "SEAF Artillery",
@@ -124,6 +144,11 @@ STRATAGEM_MAPPINGS = {
         "svg": "Upload Data",
         "name": "Tactical Video Camera",
     },
+      "DataJack": {
+        "wiki": "Data Jack",
+        "svg": "Data Jack",
+        "name": "Data Jack",
+    },
     # =========================================================================
     # PATRIOTIC ADMINISTRATION CENTER (WEAPONS)
     # =========================================================================
@@ -137,7 +162,11 @@ STRATAGEM_MAPPINGS = {
         "svg": "Anti-Materiel Rifle",
         "name": "Anti-Material Rifle",
     },
-    "Stalwart": {"wiki": "M-105 Stalwart", "svg": "Stalwart", "name": "Stalwart"},
+    "Stalwart": {
+        "wiki": "M-105 Stalwart", 
+        "svg": "Stalwart", 
+        "name": "Stalwart"
+    },
     "ExpendableAntiTank": {
         "wiki": "EAT-17 Expendable Anti-Tank",
         "svg": "Expendable Anti-Tank",
@@ -168,9 +197,21 @@ STRATAGEM_MAPPINGS = {
         "svg": "Airburst Rocket Launcher",
         "name": "Airburst Rocket Launcher",
     },
-    "Commando": {"wiki": "MLS-4X Commando", "svg": "Commando", "name": "Commando"},
-    "Railgun": {"wiki": "RS-422 Railgun", "svg": "Railgun", "name": "Railgun"},
-    "SPEARLauncher": {"wiki": "FAF-14 Spear", "svg": "Spear", "name": "SPEAR Launcher"},
+    "Commando": {
+        "wiki": "MLS-4X Commando", 
+        "svg": "Commando", 
+        "name": "Commando"
+    },
+    "Railgun": {
+        "wiki": "RS-422 Railgun", 
+        "svg": "Railgun", 
+        "name": "Railgun"
+    },
+    "SPEARLauncher": {
+        "wiki": "FAF-14 Spear", 
+        "svg": "Spear", 
+        "name": "SPEAR Launcher"
+    },
     "WASPLauncher": {
         "wiki": "StA-X3 W.A.S.P. Launcher",
         "svg": "StA-X3 W.A.S.P. Launcher",
@@ -265,6 +306,16 @@ STRATAGEM_MAPPINGS = {
     # =========================================================================
     # HANGAR
     # =========================================================================
+    "BuzzardMiniNukeStrike": {
+        "wiki": "Buzzard Mini-Nuke Strike",
+        "svg": "Buzzard Mini-Nuke Strike",
+        "name": "Buzzard Mini-Nuke Strike",
+    },
+    "BuzzardNapalmBarrage": {
+        "wiki": "Buzzard Napalm Barrage",
+        "svg": "Buzzard Napalm Barrage",
+        "name": "Buzzard Napalm Barrage",
+    },
     "EagleStrafingRun": {
         "wiki": "Eagle Strafing Run",
         "svg": "Eagle Strafing Run",
@@ -285,7 +336,11 @@ STRATAGEM_MAPPINGS = {
         "svg": "Eagle Napalm Airstrike",
         "name": "Eagle Napalm Airstrike",
     },
-    "JumpPack": {"wiki": "LIFT-850 Jump Pack", "svg": "Jump Pack", "name": "Jump Pack"},
+    "JumpPack": {
+        "wiki": "LIFT-850 Jump Pack", 
+        "svg": "Jump Pack", 
+        "name": "Jump Pack"
+    },
     "EagleSmokeStrike": {
         "wiki": "Eagle Smoke Strike",
         "svg": "Eagle Smoke Strike",
@@ -316,7 +371,11 @@ STRATAGEM_MAPPINGS = {
         "svg": "Incinerator FRV",
         "name": "Incinerator FRV",
     },
-    "EagleRearm": {"wiki": "Eagle Rearm", "svg": "Eagle Rearm", "name": "Eagle Rearm"},
+    "EagleRearm": {
+        "wiki": "Eagle Rearm", 
+        "svg": "Eagle Rearm", 
+        "name": "Eagle Rearm"
+    },
     # =========================================================================
     # ENGINEERING BAY
     # =========================================================================
@@ -375,7 +434,11 @@ STRATAGEM_MAPPINGS = {
         "svg": "Anti-Tank Mines",
         "name": "Anti-Tank Mines",
     },
-    "GasMine": {"wiki": "MD-8 Gas Mines", "svg": "Gas Mine", "name": "Gas Mine"},
+    "GasMine": {
+        "wiki": "MD-8 Gas Mines", 
+        "svg": "Gas Mine", 
+        "name": "Gas Mine"
+    },
     # =========================================================================
     # ROBOTICS WORKSHOP
     # =========================================================================
@@ -500,22 +563,42 @@ STRATAGEM_MAPPINGS = {
         "svg": "Laser Sentry",
         "name": "Laser Sentry",
     },
-    "WarpPack": {"wiki": "LIFT-182 Warp Pack", "svg": "Warp Pack", "name": "Warp Pack"},
-    "Epoch": {"wiki": "PLAS-45 Epoch", "svg": "Epoch", "name": "Epoch"},
+    "WarpPack": {
+        "wiki": "LIFT-182 Warp Pack", 
+        "svg": "Warp Pack", 
+        "name": "Warp Pack"
+    },
+    "Epoch": {
+        "wiki": "PLAS-45 Epoch", 
+        "svg": "Epoch", 
+        "name": "Epoch"
+    },
     # =========================================================================
     # DUST DEVILS
     # =========================================================================
-    "SoloSilo": {"wiki": "MS-11 Solo Silo", "svg": "Solo Silo", "name": "Solo Silo"},
+    "SoloSilo": {
+        "wiki": "MS-11 Solo Silo", 
+        "svg": "Solo Silo", 
+        "name": "Solo Silo"
+    },
     "ExpendableNapalm": {
         "wiki": "EAT-700 Expendable Napalm",
         "svg": "Expendable Napalm",
         "name": "Expendable Napalm",
     },
-    "Speargun": {"wiki": "S-11 Speargun", "svg": "Speargun", "name": "Speargun"},
+    "Speargun": {
+        "wiki": "S-11 Speargun", 
+        "svg": "Speargun", 
+        "name": "Speargun"
+    },
     # =========================================================================
     # PYTHON COMMANDOS
     # =========================================================================
-    "Maxigun": {"wiki": "M-1000 Maxigun", "svg": "Maxigun", "name": "Maxigun"},
+    "Maxigun": {
+        "wiki": "M-1000 Maxigun", 
+        "svg": "Maxigun", 
+        "name": "Maxigun"
+    },
     "DefoliationTool": {
         "wiki": "CQC-9 Defoliation Tool",
         "svg": "Defoliation Tool",
@@ -529,7 +612,11 @@ STRATAGEM_MAPPINGS = {
     # =========================================================================
     # REDACTED REGIMENT
     # =========================================================================
-    "C4Pack": {"wiki": "B/MD C4 Pack", "svg": "C4 Pack", "name": "C4 Pack"},
+    "C4Pack": {
+        "wiki": "B/MD C4 Pack", 
+        "svg": "C4 Pack", 
+        "name": "C4 Pack"
+    },
     # =========================================================================
     # SIEGE BREAKERS
     # =========================================================================
@@ -538,8 +625,16 @@ STRATAGEM_MAPPINGS = {
         "svg": "Bastion MK XVI",
         "name": "Bastion MK XVI",
     },
-    "Cqc20": {"wiki": "CQC-20 Breaching Hammer", "svg": "CQC-20", "name": "CQC-20"},
-    "Eat411": {"wiki": "EAT-411 Leveller", "svg": "EAT-411", "name": "EAT-411"},
+    "Cqc20": {
+        "wiki": "CQC-20 Breaching Hammer", 
+        "svg": "CQC-20", 
+        "name": "CQC-20"
+    },
+    "Eat411": {
+        "wiki": "EAT-411 Leveller", 
+        "svg": "EAT-411", 
+        "name": "EAT-411"
+    },
     "Gl28": {
         "wiki": "GL-28 Belt-Fed Grenade Launcher",
         "svg": "GL-28",
@@ -585,7 +680,20 @@ STRATAGEM_MAPPINGS = {
         "name": "40-K Meltagun",
     },
 }
-
+# =========================================================================
+# DESERT LEGIONNAIRES 
+# =========================================================================
+"ShieldPiercer": {
+    "wiki": "DI-2 Shield Piercer",
+    "svg": "DI-2 Shield Piercer",
+    "name": "DI-2 Shield Piercer",
+    },
+"StoneBurner": {
+    "wiki": "BOM-30 Stone Burner",
+    "svg": "BOM-30 Stone Burner",
+    "name": "BOM-30 Stone Burner",
+    },
+}
 
 # =============================================================================
 # HELPER FUNCTIONS

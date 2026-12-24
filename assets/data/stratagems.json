@@ -103,6 +103,22 @@
     "UP",
     "LEFT"
   ],
+  "BuzzardMiniNukeStrike": [
+    "UP",
+    "LEFT",
+    "DOWN",
+    "DOWN",
+    "UP",
+    "UP",
+  ],
+  "BuzzardNapalmBarrage": [
+    "UP",
+    "LEFT",
+    "LEFT",
+    "RIGHT",
+    "DOWN",
+    "DOWN"
+  ],
   "C4Pack": [
     "DOWN",
     "RIGHT",
@@ -156,6 +172,15 @@
     "LEFT",
     "RIGHT",
     "DOWN",
+    "UP",
+    "UP"
+  ],
+  "DataJack": [
+    "DOWN",
+    "DOWN",
+    "DOWN",
+    "LEFT",
+    "UP",
     "UP",
     "UP"
   ],
@@ -724,6 +749,14 @@
     "LEFT",
     "RIGHT"
   ],
+  "ShieldPiercer": [
+    "DOWN",
+    "UP",
+    "LEFT",
+    "RIGHT",
+    "DOWN",
+    "UP"
+  ],
   "SoloSilo": [
     "DOWN",
     "UP",
@@ -753,6 +786,13 @@
     "UP",
     "DOWN",
     "LEFT"
+  ],
+  "StoneBurner": [
+    "DOWN",
+    "RIGHT",
+    "UP",
+    "DOWN",
+    "DOWN"
   ],
   "SuperEarthFlag": [
     "DOWN",
